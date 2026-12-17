@@ -1,1 +1,54 @@
 
+
+name: Build Galaxy Destroyer APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract game project
+        run: |
+          mkdir source
+          unzip -q *.zip -d source
+          test -f source/package.json
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build game
+        working-directory: source
+        run: |
+          npm ci
+          npm run build
+          mkdir -p android-apk-kit/app/src/main/assets/www
+          cp -R dist/. android-apk-kit/app/src/main/assets/www/
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Build APK
+        working-directory: source/android-apk-kit
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: GalaxyDestroyer-APK
+          path: source/android-apk-kit/app/build/outputs/apk/debug/app-debug.apk
